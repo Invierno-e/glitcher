@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor GLITCH: BRUTALISM Edition</title>
+    <!-- Carga de Tailwind CSS para estilos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* BRUTALISM STYLES */
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap');
+        body {
+            font-family: 'Roboto Mono', monospace;
+            background-color: #000000; 
+            color: #000000;
+            padding: 1rem;
+        }
+        .container-app {
+            max-width: 1024px;
+            margin: auto;
+            border: 5px solid #000000;
+            background-color: #ffffff;
+            box-shadow: 10px 10px 0px #000000; /* Sombra brutalista */
+        }
+        /* AJUSTE DE TAMAÑO DE FUENTE: h1 de 3xl a 2xl */
+        h1 {
+            font-family: 'Roboto Mono', monospace;
+            text-transform: uppercase;
+            font-size: 1.5rem; /* text-2xl en Tailwind */
+            line-height: 1.5;
+        }
+        /* AJUSTE DE TAMAÑO DE FUENTE: h2 de lg a base */
+        h2 {
+            font-family: 'Roboto Mono', monospace;
+            text-transform: uppercase;
+            font-size: 1rem; /* text-base en Tailwind */
+            line-height: 1.5;
+        }
+        /* Estilo para el canvas y el placeholder */
+        #imageCanvas, #placeholderArea {
+            max-width: 100%;
+            height: auto;
+            border: 4px dashed #000000; 
+            background-color: #f0f0f0;
+            box-shadow: none;
+            transition: border-color 0.2s;
+        }
+        /* El área de placeholder no es clickeable para cargar */
+        #placeholderArea {
+            min-height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            cursor: default; /* No es click-to-load */
+        }
+        #placeholderArea:hover {
+            border-color: #ff00ff; /* Efecto hover brutalista */
+        }
+        #imageCanvas.cropping {
+            cursor: crosshair; /* Cursor en modo recorte */
+        }
+        #imageCanvas.text-mode {
+            cursor: cell; /* Cursor de cruz para posicionamiento de texto */
+        }
+        /* Estilos generales para botones */
+        .btn {
+            /* Texto de sm a xs para más compactibilidad */
+            @apply px-3 py-1 text-xs font-bold border-2 border-black shadow-none transition duration-0 transform hover:scale-[1.00] active:scale-[0.98] disabled:opacity-30 disabled:cursor-not-allowed;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        /* Grupos de botones - Usando colores primarios o neon */
+        .btn-load { @apply bg-cyan-400 text-black hover:bg-cyan-500; }
+        .btn-reset { @apply bg-gray-300 text-black hover:bg-gray-400; }
+        .btn-clear { @apply bg-red-600 text-white hover:bg-red-700; }
+        .btn-download { @apply bg-lime-400 text-black hover:bg-lime-500; }
+        .btn-undo { @apply bg-yellow-400 text-black hover:bg-yellow-500; }
+        .btn-crop { @apply bg-orange-600 text-white hover:bg-orange-700; }
+        .btn-transform { @apply bg-blue-600 text-white hover:bg-blue-700; } /* Nuevo estilo para Transformación */
+        .btn-text { @apply bg-pink-600 text-white hover:bg-pink-700; } /* Nuevo estilo para Texto */
+        .btn-confirm { @apply bg-green-500 text-black hover:bg-green-600; } /* Nuevo estilo para Confirmar */
+        .btn-tool { @apply bg-black text-white hover:bg-gray-800 border-white; }
+        
+        /* Botones de Efecto (Brutalismo: high contrast sections) */
+        .btn-effect { @apply bg-purple-600 text-white hover:bg-purple-700; }
+        .btn-adjustment { @apply bg-yellow-600 text-black hover:bg-yellow-500; }
+        .btn-filter { @apply bg-pink-600 text-white hover:bg-pink-700; }
+        .btn-advanced { @apply bg-red-600 text-white hover:bg-red-700; }
+
+        /* Estilos de sección */
+        .section {
+            border: 2px solid #000000;
+            background-color: #f7f7f7;
+        }
+        .section-header {
+            background-color: #cccccc;
+            padding: 0.5rem;
+            border-bottom: 2px solid #000000;
+            margin: -1rem;
+            margin-bottom: 1rem;
+        }
+        .control-panel {
+            background-color: #e0e0e0;
+            border: 3px solid #000000;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="container-app p-6 sm:p-10 space-y-8">
+        <h1 class="text-2xl font-extrabold text-black text-center">
+            🖼️ EDITOR DE IMÁGENES GLITCH v2.4
+        </h1>
+        <p class="text-center text-xs font-bold border-b border-black pb-2">ESTILO: BRUTALISM. USE EL BOTÓN "CARGAR IMAGEN".</p>
+
+        <!-- Controles Principales -->
+        <div class="flex flex-col sm:flex-row gap-2 justify-center items-center p-4 control-panel">
+            <!-- Botón de Carga (oculto, solo para referencia) -->
+            <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)" class="hidden"> 
+
+            <button id="loadBtn" onclick="triggerFileInput()" class="btn btn-load flex-1 min-w-[120px]">
+                Cargar Imagen
+            </button>
+            
+            <button id="resetBtn" onclick="resetImage()" class="btn btn-reset flex-1 min-w-[120px]" disabled>
+                Restablecer a Original
+            </button>
+
+            <button id="clearBtn" onclick="clearImage()" class="btn btn-clear flex-1 min-w-[120px]">
+                Borrar Imagen
+            </button>
+            
+            <button id="undoBtn" onclick="undoLastAction()" class="btn btn-undo flex-1 min-w-[120px]" disabled>
+                ↩️ Deshacer
+            </button>
+            
+            <!-- Control de Descarga -->
+            <button id="downloadBtn" onclick="downloadImage()" class="btn btn-download flex-1 min-w-[120px]" disabled>
+                Descargar PNG
+            </button>
+        </div>
+
+        <!-- Área de Botonera de Efectos -->
+        <div class="space-y-6">
+            
+            <!-- Sección Herramientas (Recorte y Transformación) -->
+            <div class="p-4 section">
+                <div class="section-header">
+                     <h2 class="text-base font-bold text-black">🛠️ Herramientas</h2>
+                </div>
+                
+                <!-- Subsección: Recorte -->
+                <h3 class="text-sm font-bold mt-2 mb-1 text-gray-700">| RECORTAR</h3>
+                <div class="flex flex-wrap gap-2 mb-4 border-b border-gray-400 pb-3">
+                    <button id="startCropBtn" onclick="toggleCroppingMode()" class="btn btn-crop" disabled>
+                        Iniciar Recorte
+                    </button>
+                    <button id="applyCropBtn" onclick="applyCrop()" class="btn btn-tool hidden" disabled>
+                        Aplicar Recorte
+                    </button>
+                </div>
+
+                <!-- Subsección: Texto con colores (Arrastrable) -->
+                <h3 class="text-sm font-bold mt-2 mb-1 text-gray-700">| TEXTO</h3>
+                
+                <div class="flex flex-wrap gap-4 mb-2">
+                    <div class="flex items-center gap-1 text-xs font-bold text-black">
+                        <label for="textColor">Fuente:</label>
+                        <input type="color" id="textColor" value="#FFFFFF" class="border-2 border-black w-10 h-6 cursor-pointer">
+                    </div>
+                    <div class="flex items-center gap-1 text-xs font-bold text-black">
+                        <label for="bgColor">Fondo:</label>
+                        <input type="color" id="bgColor" value="#FF00FF" class="border-2 border-black w-10 h-6 cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2 mb-4 border-b border-gray-400 pb-3">
+                    <input type="text" id="textInput" placeholder="Escribe tu mensaje brutal..." class="p-1 border-2 border-black text-black text-xs font-bold w-full sm:w-1/2" disabled value="¡GLITCH!">
+                    <button id="startTextBtn" onclick="toggleTextMode()" class="btn btn-text w-full sm:w-1/2" disabled>
+                        Insertar Texto
+                    </button>
+                    <button id="confirmTextBtn" onclick="confirmTextPlacement()" class="btn btn-confirm w-full sm:w-1/2 hidden" disabled>
+                        CONFIRMAR TEXTO
+                    </button>
+                </div>
+                <p id="textModeIndicator" class="hidden text-xs text-red-600 font-bold border border-red-600 p-1 text-center mb-4">MODO TEXTO: CLIC EN LA IMAGEN PARA COLOCAR, ARRASTRAR PARA MOVER.</p>
+
+
+                <!-- Subsección: Transformación -->
+                <h3 class="text-sm font-bold mt-2 mb-1 text-gray-700">| TRANSFORMAR</h3>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="applyRotation(90)" class="btn btn-transform" disabled>Rotar 90° CW</button>
+                    <button onclick="applyRotation(-90)" class="btn btn-transform" disabled>Rotar 90° CCW</button>
+                    <button onclick="applyMirror('horizontal')" class="btn btn-transform" disabled>Espejo Horizontal</button>
+                    <button onclick="applyMirror('vertical')" class="btn btn-transform" disabled>Espejo Vertical</button>
+                </div>
+            </div>
+
+            <!-- Sección 1: Distorsión y Glitch (6 efectos) -->
+            <div class="p-4 section">
+                <div class="section-header">
+                    <h2 class="text-base font-bold text-indigo-800">⚡ Distorsión y Glitch</h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="glitchBtn" onclick="applyGlitch()" class="btn btn-effect" disabled>► Glitch Aleatorio</button>
+                    <button onclick="applyChromaticAberration()" class="btn btn-effect" disabled>► Aberración Cromática</button>
+                    <button onclick="applyNoise(15)" class="btn btn-effect" disabled>► Añadir Ruido</button>
+                    <button onclick="applyPixelate(10)" class="btn btn-effect" disabled>► Pixelado (x10)</button>
+                    <button onclick="applyRandomBarInversion()" class="btn btn-effect" disabled>► Inversión de Barras</button>
+                    <button onclick="applyScanlines()" class="btn btn-effect" disabled>► Líneas de Escaneo</button>
+                </div>
+            </div>
+
+            <!-- Sección 2: Ajustes Básicos y Tono (10 efectos) -->
+            <div class="p-4 section">
+                <div class="section-header">
+                    <h2 class="text-base font-bold text-yellow-800">🔅 Ajustes Básicos y Tono</h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="applyGrayscale()" class="btn btn-adjustment" disabled>► Escala de Grises</button>
+                    <button onclick="applyInvert()" class="btn btn-adjustment" disabled>► Invertir Colores</button>
+                    <button id="sepiaBtn" onclick="applySepia()" class="btn btn-adjustment" disabled>► Filtro Sepia</button>
+                    <button onclick="applySolarize()" class="btn btn-adjustment" disabled>► Solarización</button>
+                    <button onclick="applyBrightness(30)" class="btn btn-adjustment" disabled>► Brillo +30</button>
+                    <button onclick="applyBrightness(-30)" class="btn btn-adjustment" disabled>► Brillo -30</button>
+                    <button onclick="applyContrast(1.2)" class="btn btn-adjustment" disabled>► Alto Contraste</button>
+                    <button onclick="applyContrast(0.8)" class="btn btn-adjustment" disabled>► Bajo Contraste</button>
+                    <button onclick="applySaturation(2.0)" class="btn btn-adjustment" disabled>► Saturación Extrema</button>
+                    <button onclick="applyVignette()" class="btn btn-adjustment" disabled>► Efecto Viñeta</button>
+                </div>
+            </div>
+
+            <!-- Sección 3: Filtros de Color y Canales (7 efectos) -->
+            <div class="p-4 section">
+                <div class="section-header">
+                    <h2 class="text-base font-bold text-pink-800">🎨 Filtros de Color y Canales</h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="applyTint(1.3, 0.7, 0.7)" class="btn btn-filter" disabled>► Tinte Rojo</button>
+                    <button onclick="applyTint(0.7, 1.3, 0.7)" class="btn btn-filter" disabled>► Tinte Verde</button>
+                    <button onclick="applyTint(0.7, 0.7, 1.3)" class="btn btn-filter" disabled>► Tinte Azul</button>
+                    <button onclick="applySwapRBChannels()" class="btn btn-filter" disabled>► Intercambiar R/B</button>
+                    <button onclick="applyRedChannelOnly()" class="btn btn-filter" disabled>► Solo Canal Rojo</button>
+                    <button onclick="applyPosterize(8)" class="btn btn-filter" disabled>► Posterizar (8 niveles)</button>
+                    <button onclick="applyThreshold(128)" class="btn btn-filter" disabled>► Umbral B/N</button>
+                </div>
+            </div>
+            
+             <!-- Sección 4: Efectos Avanzados y Creativos (4 efectos) -->
+            <div class="p-4 section">
+                <div class="section-header">
+                    <h2 class="text-base font-bold text-red-800">🔬 Efectos Avanzados y Creativos</h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="applyBoxBlur(2)" class="btn btn-advanced" disabled>► Desenfoque Suave</button>
+                    <button onclick="applyEdgeDetect()" class="btn btn-advanced" disabled>► Detectar Bordes</button>
+                    <button onclick="applyDithering()" class="btn btn-advanced" disabled>► Dithering B/N</button>
+                    <button onclick="applyPsychedelicShift()" class="btn btn-advanced" disabled>► Cambio Psicodélico</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Área de Visualización y Canvas -->
+        <div id="placeholderArea" class="w-full border-dashed border-4 border-black bg-gray-50 mt-8">
+            <canvas id="imageCanvas" class="hidden"></canvas>
+            <p id="placeholderText" class="text-black text-base p-4 font-bold">
+                IMAGEN NO CARGADA. USE EL BOTÓN "CARGAR IMAGEN".
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('imageCanvas');
+        const ctx = canvas.getContext('2d');
+        const placeholderText = document.getElementById('placeholderText');
+        const placeholderArea = document.getElementById('placeholderArea');
+        const fileInput = document.getElementById('fileInput');
+        
+        // Controles de Texto
+        const textInput = document.getElementById('textInput');
+        const startTextBtn = document.getElementById('startTextBtn');
+        const textModeIndicator = document.getElementById('textModeIndicator');
+        const textColorInput = document.getElementById('textColor');
+        const bgColorInput = document.getElementById('bgColor');
+        const confirmTextBtn = document.getElementById('confirmTextBtn');
+
+        // Botones principales
+        const buttons = document.querySelectorAll('.btn');
+        const loadBtn = document.getElementById('loadBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const startCropBtn = document.getElementById('startCropBtn');
+        const applyCropBtn = document.getElementById('applyCropBtn');
+
+        let originalImage = new Image();
+        let isImageLoaded = false;
+        
+        // --- Variables de Historial ---
+        let historyStack = [];
+        let historyIndex = -1;
+        const MAX_HISTORY = 20;
+        
+        // --- Variables de Modo ---
+        let isCroppingMode = false;
+        let isTextMode = false; 
+
+        // --- Variables de Recorte (Cropping) y Texto (Dragging) ---
+        let isDragging = false; // Usado para Recorte
+        let isTextDragging = false; // Usado para Arrastre de Texto
+        let cropStart = { x: 0, y: 0 };
+        let cropEnd = { x: 0, y: 0 };
+        let tempTextPos = null; // { x, y } para la posición temporal del texto
+        
+        // Configuración inicial de listeners de recorte y texto
+        canvas.addEventListener('mousedown', handleMouseDown);
+        canvas.addEventListener('mousemove', handleMouseMove);
+        canvas.addEventListener('mouseup', handleMouseUp);
+        canvas.addEventListener('mouseleave', handleMouseUp); 
+        canvas.addEventListener('click', handleCanvasClick); 
+
+        /**
+         * Llama al input de archivo cuando se hace clic en el botón.
+         */
+        function triggerFileInput() {
+            if (isCroppingMode) toggleCroppingMode(false); 
+            if (isTextMode) toggleTextMode(false); 
+            fileInput.click();
+        }
+
+        /**
+         * Maneja la selección de archivo después de que el usuario lo elige.
+         */
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            loadImage(file);
+        }
+        
+        /**
+         * Maneja el clic en el canvas para posicionar el texto inicialmente.
+         */
+        function handleCanvasClick(event) {
+            if (!isTextMode || !isImageLoaded) return;
+            
+            const text = textInput.value.trim();
+            if (text.length === 0) {
+                console.log("Escribe algo antes de posicionar el texto.");
+                toggleTextMode(false);
+                return;
+            }
+
+            const coords = getCanvasCoordinates(event);
+            
+            if (tempTextPos === null) {
+                // Primer clic: Posiciona el texto y permite arrastrar
+                tempTextPos = coords;
+                isTextDragging = true; // Inicia el arrastre inmediatamente
+                confirmTextBtn.disabled = false;
+            } 
+            
+            // Dibuja la previsualización inicial
+            redrawCanvasWithPreview();
+            updateButtonStates();
+        }
+
+        /**
+         * Maneja el inicio del arrastre (para recorte o texto).
+         */
+        function handleMouseDown(event) {
+            if (!isImageLoaded) return;
+            const coords = getCanvasCoordinates(event);
+
+            if (isCroppingMode) {
+                isDragging = true;
+                cropStart = coords;
+                cropEnd = { ...cropStart };
+            } else if (isTextMode && tempTextPos !== null) {
+                // Si ya hay texto colocado temporalmente, el mousedown inicia el arrastre del texto
+                isTextDragging = true;
+                // Guardamos la posición relativa del mouse dentro del texto para un arrastre más suave
+                // (No implementado aquí, pero se simula al simplemente tomar la nueva posición)
+            }
+            updateButtonStates();
+        }
+
+        /**
+         * Maneja el movimiento del mouse (para recorte o arrastre de texto).
+         */
+        function handleMouseMove(event) {
+            if (!isImageLoaded) return;
+            const coords = getCanvasCoordinates(event);
+
+            if (isDragging && isCroppingMode) {
+                cropEnd = coords;
+                drawCropOverlay();
+            } else if (isTextDragging && isTextMode && tempTextPos !== null) {
+                // Mueve la posición temporal del texto al cursor
+                tempTextPos = coords;
+                redrawCanvasWithPreview();
+            }
+            updateButtonStates();
+        }
+
+        /**
+         * Maneja el final del arrastre (para recorte o texto).
+         */
+        function handleMouseUp() {
+            if (isDragging) {
+                isDragging = false;
+            }
+            // En el modo texto, el arrastre solo finaliza al presionar el botón Confirmar.
+            // isTextDragging se mantiene en true hasta que se confirma o cancela el modo.
+            updateButtonStates();
+        }
+
+        /**
+         * Finaliza la colocación del texto, lo dibuja permanentemente y sale del modo.
+         */
+        function confirmTextPlacement() {
+            if (!isImageLoaded || !isTextMode || tempTextPos === null) return;
+            
+            const text = textInput.value.trim();
+            if (text.length === 0) return;
+
+            // 1. Dibuja el texto en la posición final (esto lo hace permanente en el canvas)
+            drawTextOverlay(text, tempTextPos.x, tempTextPos.y, true); 
+            
+            saveState(); // Guarda el estado final del canvas (con el texto permanente)
+            
+            // Llama a toggleTextMode y pasa 'true' para indicar que fue confirmado.
+            // Esto previene que toggleTextMode revierta la imagen del historial.
+            toggleTextMode(false, true); 
+            console.log("Texto confirmado y guardado.");
+        }
+
+        /**
+         * Dibuja el estado actual del historial y superpone el texto temporal.
+         */
+        function redrawCanvasWithPreview() {
+             if (historyStack.length === 0) return;
+             
+             // 1. Restaurar el último estado de la imagen (sin overlay)
+             ctx.putImageData(historyStack[historyIndex], 0, 0);
+
+             if (isTextMode && tempTextPos !== null) {
+                // 2. Dibuja el texto de previsualización (NO guarda estado aquí)
+                drawTextOverlay(textInput.value.trim(), tempTextPos.x, tempTextPos.y, false);
+             }
+        }
+
+
+        /**
+         * Actualiza el estado de los botones Deshacer y Recorte, y deshabilita efectos en modo edición.
+         */
+        function updateButtonStates() {
+            const isEditingMode = isCroppingMode || isTextMode;
+            
+            // Botones principales
+            undoBtn.disabled = historyIndex <= 0 || isEditingMode;
+            downloadBtn.disabled = !isImageLoaded || isEditingMode;
+            resetBtn.disabled = !isImageLoaded || isEditingMode;
+            loadBtn.disabled = isImageLoaded; 
+
+            // Botón de Recorte
+            startCropBtn.disabled = !isImageLoaded || isTextMode;
+
+            // Botón de Aplicar Recorte (solo visible y activo en modo recorte)
+            if (isCroppingMode) {
+                applyCropBtn.classList.remove('hidden');
+                const width = Math.abs(cropStart.x - cropEnd.x);
+                const height = Math.abs(cropStart.y - cropEnd.y);
+                applyCropBtn.disabled = width < 5 || height < 5; 
+                confirmTextBtn.classList.add('hidden'); // Ocultar Confirmar Texto
+            } else {
+                applyCropBtn.classList.add('hidden');
+            }
+            
+            // Controles de Texto
+            textInput.disabled = !isImageLoaded || isTextMode;
+            // El botón de inicio de texto solo se activa si hay texto y no hay otro modo activo
+            startTextBtn.disabled = !isImageLoaded || isCroppingMode || textInput.value.trim().length === 0 || isTextMode && tempTextPos !== null;
+            
+            // Botón de Confirmar Texto (solo visible si se está editando texto)
+            if (isTextMode && tempTextPos !== null) {
+                confirmTextBtn.classList.remove('hidden');
+                confirmTextBtn.disabled = textInput.value.trim().length === 0;
+            } else {
+                confirmTextBtn.classList.add('hidden');
+            }
+
+            textColorInput.disabled = !isImageLoaded || isTextMode;
+            bgColorInput.disabled = !isImageLoaded || isTextMode;
+
+            // Botones de Efecto
+            const effectButtons = document.querySelectorAll('.btn-effect, .btn-adjustment, .btn-filter, .btn-advanced, .btn-transform');
+            effectButtons.forEach(btn => btn.disabled = !isImageLoaded || isEditingMode);
+        }
+
+        /**
+         * Guarda el estado actual del canvas en la pila de historial.
+         */
+        function saveState() {
+            if (!isImageLoaded) return;
+
+            if (historyIndex < historyStack.length - 1) {
+                historyStack = historyStack.slice(0, historyIndex + 1);
+            }
+
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            historyStack.push(imageData);
+            historyIndex = historyStack.length - 1;
+            
+            if (historyStack.length > MAX_HISTORY) {
+                historyStack.shift();
+                historyIndex--;
+            }
+            updateButtonStates();
+        }
+
+        /**
+         * Deshace la última acción aplicada, restaurando el estado anterior.
+         */
+        function undoLastAction() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                const previousState = historyStack[historyIndex];
+                
+                if (previousState.width !== canvas.width || previousState.height !== canvas.height) {
+                    canvas.width = previousState.width;
+                    canvas.height = previousState.height;
+                }
+                
+                ctx.putImageData(previousState, 0, 0);
+                
+                updateButtonStates();
+            }
+        }
+        
+        /**
+         * Carga la imagen seleccionada por el usuario.
+         * @param {File} file El objeto File de la imagen.
+         */
+        function loadImage(file) {
+            loadBtn.disabled = true;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                originalImage.onload = () => {
+                    placeholderArea.classList.remove('flex');
+                    placeholderText.classList.add('hidden');
+                    canvas.classList.remove('hidden');
+
+                    historyStack = [];
+                    historyIndex = -1;
+                    toggleCroppingMode(false);
+                    toggleTextMode(false);
+
+                    canvas.width = originalImage.width;
+                    canvas.height = originalImage.height;
+
+                    ctx.drawImage(originalImage, 0, 0);
+                    isImageLoaded = true;
+                    
+                    saveState(); 
+                    updateButtonStates();
+                };
+                originalImage.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        /**
+         * Borra la imagen, el canvas y el historial por completo.
+         */
+        function clearImage() {
+            if (isCroppingMode) toggleCroppingMode(false);
+            if (isTextMode) toggleTextMode(false);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            placeholderText.classList.remove('hidden');
+            placeholderArea.classList.add('flex');
+            canvas.classList.add('hidden');
+            
+            historyStack = [];
+            historyIndex = -1;
+            isImageLoaded = false;
+            
+            updateButtonStates();
+            fileInput.value = '';
+            console.log('Aplicación reiniciada.');
+        }
+
+
+        /**
+         * Restablece la imagen a su estado original (y lo guarda como nuevo estado).
+         */
+        function resetImage() {
+            if (!isImageLoaded) return;
+            if (isCroppingMode) toggleCroppingMode(false); 
+            if (isTextMode) toggleTextMode(false); 
+            
+            canvas.width = originalImage.width;
+            canvas.height = originalImage.height;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(originalImage, 0, 0);
+            
+            saveState(); 
+            
+            console.log('Imagen restablecida a la original.');
+        }
+
+        /**
+         * Descarga la imagen actual del canvas.
+         */
+        function downloadImage() {
+            if (!isImageLoaded) return;
+
+            const imageURL = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.href = imageURL;
+            link.download = 'imagen_editada_brutalist.png';
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            console.log('Descargando imagen...');
+        }
+
+        // --- LÓGICA DE RECORTES (CROPPING) ---
+
+        /**
+         * Entra o sale del modo recorte.
+         * @param {boolean} [forceState] - Fuerza el estado (true para entrar, false para salir).
+         */
+        function toggleCroppingMode(forceState = !isCroppingMode) {
+            if (!isImageLoaded) return;
+            
+            if (isTextMode && forceState) toggleTextMode(false);
+
+            isCroppingMode = forceState;
+            
+            if (isCroppingMode) {
+                startCropBtn.textContent = 'Cancelar Recorte';
+                canvas.classList.add('cropping');
+            } else {
+                startCropBtn.textContent = 'Iniciar Recorte';
+                canvas.classList.remove('cropping');
+                if (historyStack.length > 0) {
+                     ctx.putImageData(historyStack[historyIndex], 0, 0);
+                }
+            }
+            cropStart = { x: 0, y: 0 };
+            cropEnd = { x: 0, y: 0 };
+            updateButtonStates();
+        }
+
+        /**
+         * Mapea coordenadas del evento de mouse al canvas.
+         */
+        function getCanvasCoordinates(event) {
+            const rect = canvas.getBoundingClientRect();
+            // Calcular las coordenadas relativas al tamaño del canvas
+            return {
+                x: Math.round((event.clientX - rect.left) * (canvas.width / rect.width)),
+                y: Math.round((event.clientY - rect.top) * (canvas.height / rect.height))
+            };
+        }
+
+        function drawCropOverlay() {
+            if (historyStack.length === 0) return;
+
+            ctx.putImageData(historyStack[historyIndex], 0, 0);
+
+            const x = Math.min(cropStart.x, cropEnd.x);
+            const y = Math.min(cropStart.y, cropEnd.y);
+            const width = Math.abs(cropStart.x - cropEnd.x);
+            const height = Math.abs(cropStart.y - cropEnd.y);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.clearRect(x, y, width, height);
+
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(x, y, width, height);
+            
+            ctx.strokeStyle = '#FF00FF'; 
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, width, height);
+        }
+
+        /**
+         * Aplica el recorte y lo guarda como un nuevo estado.
+         */
+        function applyCrop() {
+            if (!isImageLoaded || !isCroppingMode) return;
+            
+            const x = Math.min(cropStart.x, cropEnd.x);
+            const y = Math.min(cropStart.y, cropEnd.y);
+            const width = Math.abs(cropStart.x - cropEnd.x);
+            const height = Math.abs(cropStart.y - cropEnd.y);
+
+            if (width < 5 || height < 5) {
+                console.log("Área de recorte demasiado pequeña.");
+                return;
+            }
+
+            saveState(); 
+
+            const croppedImageData = ctx.getImageData(x, y, width, height);
+            canvas.width = width;
+            canvas.height = height;
+            ctx.putImageData(croppedImageData, 0, 0);
+            
+            toggleCroppingMode(false); 
+            saveState(); 
+            console.log(`Recorte aplicado: ${width}x${height}`);
+        }
+        
+        // --- LÓGICA DE TEXTO (DRAG AND DROP) ---
+        
+        /**
+         * Entra o sale del modo texto.
+         * @param {boolean} [forceState] - Fuerza el estado (true para entrar, false para salir).
+         * @param {boolean} [isConfirmed] - Indica si la salida es por confirmación (true) o cancelación (false).
+         */
+        function toggleTextMode(forceState = !isTextMode, isConfirmed = false) {
+            if (!isImageLoaded) return;
+            
+            if (isCroppingMode && forceState) toggleCroppingMode(false);
+            
+            isTextMode = forceState;
+            isTextDragging = false; 
+            tempTextPos = null; 
+            
+            if (isTextMode) {
+                startTextBtn.textContent = 'Cancelar Texto';
+                textModeIndicator.classList.remove('hidden');
+                canvas.classList.add('text-mode');
+            } else {
+                startTextBtn.textContent = 'Insertar Texto';
+                textModeIndicator.classList.add('hidden');
+                canvas.classList.remove('text-mode');
+                
+                // FIX: Solo restaurar el estado si la acción NO fue confirmada.
+                if (!isConfirmed && historyStack.length > 0) { 
+                     ctx.putImageData(historyStack[historyIndex], 0, 0);
+                }
+            }
+            updateButtonStates();
+        }
+        
+        /**
+         * Dibuja el texto en la posición dada (puede ser permanente o de previsualización).
+         * @param {string} text - Contenido del texto.
+         * @param {number} x - Coordenada X.
+         * @param {number} y - Coordenada Y.
+         * @param {boolean} saveStateFlag - Indica si se debe guardar el estado (true por defecto, false para preview).
+         */
+        function drawTextOverlay(text, x, y, saveStateFlag = true) {
+            if (!isImageLoaded || text.length === 0) return;
+
+            // En modo de previsualización, restauramos la imagen antes de dibujar el texto temporal
+            if (!saveStateFlag && historyStack.length > 0) {
+                ctx.putImageData(historyStack[historyIndex], 0, 0);
+            }
+
+            const textColor = textColorInput.value;
+            const bgColor = bgColorInput.value;
+            const fontSize = Math.max(24, canvas.width / 30);
+            
+            ctx.font = `700 ${fontSize}px 'Roboto Mono', monospace`; 
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            
+            const textMetrics = ctx.measureText(text);
+            const lineHeight = fontSize * 1.2;
+            const padding = fontSize * 0.2;
+            const boxWidth = textMetrics.width + 2 * padding;
+            const boxHeight = lineHeight + 2 * padding;
+            
+            // 1. Dibuja el Fondo (Brutalist block)
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(x, y, boxWidth, boxHeight);
+
+            // 2. Dibuja el Borde (stroke) negro grueso
+            ctx.strokeStyle = '#000000'; 
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x, y, boxWidth, boxHeight);
+            
+            // 3. Dibuja el Relleno del Texto
+            ctx.fillStyle = textColor;
+            ctx.fillText(text, x + padding, y + padding);
+            
+            if (saveStateFlag) {
+                console.log(`Texto finalizado en (${x}, ${y}).`);
+            }
+        }
+        
+        // --- LÓGICA DE TRANSFORMACIÓN (ROTACIÓN Y ESPEJO) ---
+        // ... (Mantener las funciones de transformación y manipulación de píxeles)
+
+        /**
+         * Aplica una rotación de 90 grados al canvas.
+         * @param {number} angle - 90 o -90 grados.
+         */
+        function applyRotation(angle) {
+            if (!isImageLoaded) return;
+            saveState();
+
+            const imageData = getPixels();
+            const { width: oldWidth, height: oldHeight } = imageData;
+            
+            canvas.width = oldHeight;
+            canvas.height = oldWidth;
+            
+            ctx.clearRect(0, 0, oldHeight, oldWidth);
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate(angle * Math.PI / 180);
+            
+            ctx.putImageData(imageData, -oldWidth / 2, -oldHeight / 2);
+            ctx.restore();
+            
+            saveState(); 
+            console.log(`Rotación de ${angle}° aplicada.`);
+        }
+
+        /**
+         * Aplica un efecto espejo (mirroring) al canvas.
+         * @param {string} axis - 'horizontal' o 'vertical'.
+         */
+        function applyMirror(axis) {
+            if (!isImageLoaded) return;
+            saveState();
+
+            const imageData = getPixels();
+            const { width, height } = imageData;
+
+            ctx.clearRect(0, 0, width, height);
+            ctx.save();
+
+            let scaleX = 1;
+            let scaleY = 1;
+            let translateX = 0;
+            let translateY = 0;
+
+            if (axis === 'horizontal') {
+                scaleX = -1;
+                translateX = -width;
+            } else if (axis === 'vertical') {
+                scaleY = -1;
+                translateY = -height;
+            }
+
+            ctx.translate(translateX, translateY);
+            ctx.scale(scaleX, scaleY);
+
+            ctx.putImageData(imageData, 0, 0);
+            ctx.restore();
+            
+            saveState(); 
+            console.log(`Espejo ${axis} aplicado.`);
+        }
+
+        // --- Funciones de Utilidad para Manipulación de Píxeles ---
+
+        /**
+         * Obtiene los datos de píxeles del canvas.
+         * @returns {ImageData}
+         */
+        function getPixels() {
+            return ctx.getImageData(0, 0, canvas.width, canvas.height);
+        }
+
+        /**
+         * Pone los datos de píxeles de vuelta al canvas.
+         * @param {ImageData} imageData
+         */
+        function putPixels(imageData) {
+            ctx.putImageData(imageData, 0, 0);
+        }
+
+        /**
+         * Aplica una función de procesamiento a cada píxel.
+         * NOTA: Esta función guarda automáticamente el estado antes de modificar.
+         * @param {Function} processor - Función (data, i, r, g, b) => [newR, newG, newB]
+         */
+        function processPixels(processor) {
+            if (!isImageLoaded) return;
+            saveState(); 
+
+            const imageData = getPixels();
+            const data = imageData.data;
+            const bands = 4;
+
+            for (let i = 0; i < data.length; i += bands) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+
+                const [newR, newG, newB] = processor(data, i, r, g, b);
+
+                data[i]     = Math.min(255, Math.max(0, newR));
+                data[i + 1] = Math.min(255, Math.max(0, newG));
+                data[i + 2] = Math.min(255, Math.max(0, newB));
+            }
+            putPixels(imageData);
+        }
+
+        // --- 27+ EFECTOS IMPLEMENTADOS (MANTENIDOS) ---
+        
+        // ===================================
+        // ⚡ DISTORSIÓN Y GLITCH
+        // ===================================
+
+        function applyGlitch() {
+            if (!isImageLoaded) return;
+            saveState();
+            const imageData = getPixels();
+            const data = imageData.data;
+            const width = canvas.width;
+            const height = canvas.height;
+            const bands = 4;
+            const maxShift = 25; 
+            const maxBlocks = 60; 
+            for (let i = 0; i < maxBlocks; i++) {
+                const blockHeight = Math.floor(Math.random() * 15) + 5; 
+                const yStart = Math.floor(Math.random() * (height - blockHeight));
+                const shiftAmount = Math.floor(Math.random() * maxShift * 2) - maxShift;
+                for (let y = yStart; y < yStart + blockHeight; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const currentIdx = (y * width + x) * bands;
+                        let sourceX = x + shiftAmount;
+                        if (sourceX < 0) sourceX += width;
+                        if (sourceX >= width) sourceX -= width;
+                        const sourceIdx = (y * width + sourceX) * bands;
+                        data[currentIdx] = data[sourceIdx];       
+                        data[currentIdx + 1] = data[sourceIdx + 1]; 
+                        data[currentIdx + 2] = data[sourceIdx + 2]; 
+                    }
+                }
+            }
+            putPixels(imageData);
+            console.log('Efecto Glitch aplicado.');
+        }
+
+        function applyChromaticAberration() {
+            if (!isImageLoaded) return;
+            saveState();
+            const imageData = getPixels();
+            const data = imageData.data;
+            const width = canvas.width;
+            const bands = 4;
+            const shift = 4; 
+            const sourceData = new Uint8ClampedArray(data);
+            for (let i = 0; i < data.length; i += bands) {
+                const x = (i / bands) % width;
+                const y = Math.floor((i / bands) / width);
+                let sourceX_R = x - shift;
+                if (sourceX_R < 0) sourceX_R = 0; 
+                const sourceIdx_R = (y * width + sourceX_R) * bands;
+                data[i] = sourceData[sourceIdx_R];
+                let sourceX_B = x + shift;
+                if (sourceX_B >= width) sourceX_B = width - 1; 
+                const sourceIdx_B = (y * width + sourceX_B) * bands;
+                data[i + 2] = sourceData[sourceIdx_B + 2];
+            }
+            putPixels(imageData);
+            console.log('Efecto Aberración Cromática aplicado.');
+        }
+
+        function applyNoise(amount = 20) {
+            processPixels((data, i, r, g, b) => {
+                const randomOffset = Math.floor(Math.random() * amount * 2) - amount;
+                return [r + randomOffset, g + randomOffset, b + randomOffset];
+            });
+            console.log(`Efecto Ruido (+-${amount}) aplicado.`);
+        }
+
+        function applyPixelate(blockSize = 8) {
+            if (!isImageLoaded) return;
+            saveState();
+            const imageData = getPixels();
+            const data = imageData.data;
+            const width = canvas.width;
+            const height = canvas.height;
+            const bands = 4;
+            for (let y = 0; y < height; y += blockSize) {
+                for (let x = 0; x < width; x += blockSize) {
+                    const blockIndex = (y * width + x) * bands;
+                    const avgR = data[blockIndex];
+                    const avgG = data[blockIndex + 1];
+                    const avgB = data[blockIndex + 2];
+                    for (let py = y; py < y + blockSize && py < height; py++) {
+                        for (let px = x; px < x + blockSize && px < width; px++) {
+                            const pixelIndex = (py * width + px) * bands;
+                            data[pixelIndex] = avgR;
+                            data[pixelIndex + 1] = avgG;
+                            data[pixelIndex + 2] = avgB;
+                        }
+                    }
+                }
+            }
+            putPixels(imageData);
+            console.log(`Efecto Pixelado (Bloque ${blockSize}) aplicado.`);
+        }
+        
+        function applyRandomBarInversion() {
+            if (!isImageLoaded) return;
+            saveState();
+            const imageData = getPixels();
+            const data = imageData.data;
+            const width = canvas.width;
+            const height = canvas.height;
+            const bands = 4;
+            const barWidth = Math.floor(Math.random() * 50) + 20;
+            const xStart = Math.floor(Math.random() * (width - barWidth));
+            for (let x = xStart; x < xStart + barWidth; x++) {
+                for (let y = 0; y < height; y++) {
+                    const index = (y * width + x) * bands;
+                    data[index] = 255 - data[index];
+                    data[index + 1] = 255 - data[index + 1];
+                    data[index + 2] = 255 - data[index + 2];
+                }
+            }
+            putPixels(imageData);
+            console.log('Efecto Inversión de Barras aplicado.');
+        }
+
+        function applyScanlines() {
+            processPixels((data, i, r, g, b) => {
+                const bands = 4;
+                const width = canvas.width;
+                const index = i / bands;
+                const y = Math.floor(index / width);
+                if (y % 2 === 0) {
+                    const factor = 0.9;
+                    return [r * factor, g * factor, b * factor];
+                }
+                return [r, g, b];
+            });
+            console.log('Efecto Líneas de Escaneo aplicado.');
+        }
+
+
+        // ===================================
+        // 🔅 AJUSTES BÁSICOS Y TONO
+        // ===================================
+
+        function applyGrayscale() {
+            processPixels((data, i, r, g, b) => {
+                const avg = (r * 0.299 + g * 0.587 + b * 0.114);
+                return [avg, avg, avg];
+            });
+            console.log('Filtro Escala de Grises aplicado.');
+        }
+
+        function applyInvert() {
+            processPixels((data, i, r, g, b) => {
+                return [255 - r, 255 - g, 255 - b];
+            });
+            console.log('Efecto Invertir Colores aplicado.');
+        }
+
+        function applySepia() {
+            processPixels((data, i, r, g, b) => {
+                const newR = (r * 0.393) + (g * 0.769) + (b * 0.189);
+                const newG = (r * 0.349) + (g * 0.686) + (b * 0.168);
+                const newB = (r * 0.272) + (g * 0.534) + (b * 0.131);
+                return [newR, newG, newB];
+            });
+            console.log('Filtro Sepia aplicado.');
+        }
+
+        function applyContrast(factor = 1.2) {
+            processPixels((data, i, r, g, b) => {
+                const newR = ((r / 255.0 - 0.5) * factor + 0.5) * 255.0;
+                const newG = ((g / 255.0 - 0.5) * factor + 0.5) * 255.0;
+                const newB = ((b / 255.0 - 0.5) * factor + 0.5) * 255.0;
+                return [newR, newG, newB];
+            });
+            console.log(`Filtro Contraste (Factor ${factor}) aplicado.`);
+        }
+
+        function applyBrightness(adjustment = 30) {
+            processPixels((data, i, r, g, b) => {
+                return [r + adjustment, g + adjustment, b + adjustment];
+            });
+            console.log(`Ajuste de Brillo (${adjustment > 0 ? '+' : ''}${adjustment}) aplicado.`);
+        }
+
+        function applySolarize() {
+            processPixels((data, i, r, g, b) => {
+                const threshold = 128;
+                return [
+                    r > threshold ? 255 - r : r,
+                    g > threshold ? 255 - g : g,
+                    b > threshold ? 255 - b : b
+                ];
+            });
+            console.log('Efecto Solarización aplicado.');
+        }
+
+        function applySaturation(factor = 2.0) {
+            processPixels((data, i, r, g, b) => {
+                const avg = (r + g + b) / 3;
+                const newR = avg + factor * (r - avg);
+                const newG = avg + factor * (g - avg);
+                const newB = avg + factor * (b - avg);
+                return [newR, newG, newB];
+            });
+            console.log(`Ajuste de Saturación (Factor ${factor}) aplicado.`);
+        }
+
+        function applyVignette() {
+            if (!isImageLoaded) return;
+            saveState();
+            const imageData = getPixels();
+            const data = imageData.data;
+            const width = canvas.width;
+            const height = canvas.height;
+            const bands = 4;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const maxDist = Math.sqrt(centerX * centerX + centerY * centerY); 
+            const strength = 0.7; 
+            for (let i = 0; i < data.length; i += bands) {
+                const x = (i / bands) % width;
+                const y = Math.floor((i / bands) / width);
+                const dist = Math.sqrt(Math.pow(x - centerX, 2) + Math.pow(y - centerY, 2));
+                let vignette = dist / maxDist;
+                vignette = Math.pow(vignette, 2);
+                const factor = 1.0 - (vignette * strength);
+                data[i] = Math.min(255, Math.max(0, data[i] * factor));
+                data[i + 1] = Math.min(255, Math.max(0, data[i + 1] * factor));
+                data[i + 2] = Math.min(255, Math.max(0, data[i + 2] * factor));
+            }
+            putPixels(imageData);
+            console.log('Efecto Viñeta aplicado.');
+        }
+
+
+        // ===================================
+        // 🎨 FILTROS DE COLOR Y CANALES
+        // ===================================
+
+        function applyTint(rFactor, gFactor, bFactor) {
+            processPixels((data, i, r, g, b) => {
+                return [r * rFactor, g * gFactor, b * bFactor];
+            });
+            console.log(`Filtro Tinte (R:${rFactor}, G:${gFactor}, B:${bFactor}) aplicado.`);
+        }
+
+        function applySwapRBChannels() {
+            processPixels((data, i, r, g, b) => {
+                return [b, g, r]; 
+            });
+            console.log('Intercambio de Canales R/B aplicado.');
+        }
+        
+        function applyRedChannelOnly() {
+            processPixels((data, i, r, g, b) => {
+                return [r, 0, 0];
+            });
+            console.log('Filtro Solo Canal Rojo aplicado.');
+        }
+
+        function applyPosterize(levels = 8) {
+            const step = 255 / (levels - 1);
+            processPixels((data, i, r, g, b) => {
+                const newR = Math.round(r / step) * step;
+                const newG = Math.round(g / step) * step;
+                const newB = Math.round(b / step) * step;
+                return [newR, newG, newB];
+            });
+            console.log(`Filtro Posterizar (${levels} niveles) aplicado.`);
+        }
+
+        function applyThreshold(level = 128) {
+            processPixels((data, i, r, g, b) => {
+                const avg = (r + g + b) / 3;
+                const color = avg > level ? 255 : 0;
+                return [color, color, color];
+            });
+            console.log(`Filtro Umbral (nivel ${level}) aplicado.`);
+        }
+        
+        // ===================================
+        // 🔬 EFECTOS AVANZADOS Y CREATIVOS
+        // ===================================
+
+        function applyBoxBlur(radius = 1) {
+            if (!isImageLoaded) return;
+            saveState();
+            const imageData = getPixels();
+            const data = imageData.data;
+            const width = canvas.width;
+            const height = canvas.height;
+            const bands = 4;
+            const sourceData = new Uint8ClampedArray(data); 
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    let rTotal = 0, gTotal = 0, bTotal = 0;
+                    let count = 0;
+                    for (let cy = -radius; cy <= radius; cy++) {
+                        for (let cx = -radius; cx <= radius; cx++) {
+                            const px = x + cx;
+                            const py = y + cy;
+                            if (px >= 0 && px < width && py >= 0 && py < height) {
+                                const index = (py * width + px) * bands;
+                                rTotal += sourceData[index];
+                                gTotal += sourceData[index + 1];
+                                bTotal += sourceData[index + 2];
+                                count++;
+                            }
+                        }
+                    }
+                    const targetIndex = (y * width + x) * bands;
+                    data[targetIndex] = rTotal / count;
+                    data[targetIndex + 1] = gTotal / count;
+                    data[targetIndex + 2] = bTotal / count;
+                }
+            }
+            putPixels(imageData);
+            console.log(`Filtro Desenfoque de Caja (Radio ${radius}) aplicado.`);
+        }
+
+        function applyEdgeDetect() {
+            if (!isImageLoaded) return;
+            saveState();
+            const imageData = getPixels();
+            const data = imageData.data;
+            const width = canvas.width;
+            const height = canvas.height;
+            const bands = 4;
+            const sourceData = new Uint8ClampedArray(data); 
+            for (let i = 0; i < sourceData.length; i += bands) {
+                const r = sourceData[i], g = sourceData[i + 1], b = sourceData[i + 2];
+                const avg = (r * 0.299 + g * 0.587 + b * 0.114);
+                sourceData[i] = sourceData[i + 1] = sourceData[i + 2] = avg;
+            }
+            const kernel = [ 0, 1, 0, 1, -4, 1, 0, 1, 0 ];
+            const kSize = 3;
+            const kCenter = Math.floor(kSize / 2);
+            for (let y = kCenter; y < height - kCenter; y++) {
+                for (let x = kCenter; x < width - kCenter; x++) {
+                    let sum = 0;
+                    let kIndex = 0;
+                    for (let ky = 0; ky < kSize; ky++) {
+                        for (let kx = 0; kx < kSize; kx++) {
+                            const px = x + kx - kCenter;
+                            const py = y + ky - kCenter;
+                            const index = (py * width + px) * bands;
+                            sum += sourceData[index] * kernel[kIndex]; 
+                            kIndex++;
+                        }
+                    }
+                    const targetIndex = (y * width + x) * bands;
+                    const edgeValue = Math.min(255, Math.max(0, 255 - Math.abs(sum))); 
+                    data[targetIndex] = edgeValue;
+                    data[targetIndex + 1] = edgeValue;
+                    data[targetIndex + 2] = edgeValue;
+                }
+            }
+            putPixels(imageData);
+            console.log('Filtro Detección de Bordes aplicado.');
+        }
+
+        function applyDithering() {
+            if (!isImageLoaded) return;
+            saveState();
+            const imageData = getPixels();
+            const data = imageData.data;
+            const width = canvas.width;
+            const height = canvas.height;
+            const bands = 4;
+            const floatData = new Float32Array(data.length);
+            for (let i = 0; i < data.length; i += bands) {
+                const avg = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
+                floatData[i] = floatData[i + 1] = floatData[i + 2] = avg;
+                floatData[i + 3] = data[i + 3];
+            }
+            for (let i = 0; i < floatData.length; i += bands) {
+                const r = floatData[i];
+                const x = (i / bands) % width;
+                const y = Math.floor((i / bands) / width);
+                const oldPixel = r;
+                const newPixel = oldPixel < 128 ? 0 : 255;
+                const error = oldPixel - newPixel;
+                data[i] = data[i + 1] = data[i + 2] = newPixel;
+                if (x + 1 < width) {
+                    const idxRight = ((y * width) + (x + 1)) * bands;
+                    floatData[idxRight] += error * (7 / 16);
+                    floatData[idxRight + 1] += error * (7 / 16);
+                    floatData[idxRight + 2] += error * (7 / 16);
+                }
+                if (x > 0 && y + 1 < height) {
+                    const idxBL = (((y + 1) * width) + (x - 1)) * bands;
+                    floatData[idxBL] += error * (3 / 16);
+                    floatData[idxBL + 1] += error * (3 / 16);
+                    floatData[idxBL + 2] += error * (3 / 16);
+                }
+                if (y + 1 < height) {
+                    const idxB = (((y + 1) * width) + x) * bands;
+                    floatData[idxB] += error * (5 / 16);
+                    floatData[idxB + 1] += error * (5 / 16);
+                    floatData[idxB + 2] += error * (5 / 16);
+                }
+                if (x + 1 < width && y + 1 < height) {
+                    const idxBR = (((y + 1) * width) + (x + 1)) * bands;
+                    floatData[idxBR] += error * (1 / 16);
+                    floatData[idxBR + 1] += error * (1 / 16);
+                    floatData[idxBR + 2] += error * (1 / 16);
+                }
+            }
+            putPixels(imageData);
+            console.log('Efecto Dithering B/N aplicado.');
+        }
+
+        function applyPsychedelicShift() {
+            const time = Date.now() / 10000;
+            processPixels((data, i, r, g, b) => {
+                const bands = 4;
+                const width = canvas.width;
+                const index = i / bands;
+                const x = (index % width) / width; 
+                const y = Math.floor(index / width) / canvas.height; 
+                const shift = 0.5 * Math.sin(x * 10 + y * 10 + time * 5) + 0.5;
+                const newR = r * Math.cos(shift * Math.PI * 2) + g * Math.sin(shift * Math.PI * 2);
+                const newG = g * Math.cos(shift * Math.PI * 2) + b * Math.sin(shift * Math.PI * 2);
+                const newB = b * Math.cos(shift * Math.PI * 2) + r * Math.sin(shift * Math.PI * 2);
+                return [newR, newG, newB];
+            });
+            console.log('Efecto Cambio Psicodélico aplicado.');
+        }
+        
+        // Inicializar controles deshabilitados
+        updateButtonStates();
+        placeholderArea.classList.add('flex'); // Asegurar que el placeholder se muestre al inicio
+    </script>
+</body>
+</html>
